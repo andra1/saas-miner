@@ -27,3 +27,4 @@ saas-miner = "src.cli:cli"
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
