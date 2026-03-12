@@ -3,7 +3,7 @@ import logging
 import random
 import time
 import anthropic
-from src.db import get_app, list_apps, get_reviews_for_app, insert_pain_point, insert_opportunity
+from src.db import get_app, list_apps, get_reviews_for_app, get_pain_points_for_app, insert_pain_point, insert_opportunity
 
 logger = logging.getLogger(__name__)
 
@@ -75,12 +75,22 @@ def _sample_reviews(reviews, max_count=100):
     if len(reviews) <= max_count:
         return reviews
     weights = [i + 1 for i in range(len(reviews))]
-    return random.choices(reviews, weights=weights, k=max_count)
+    indices = list(range(len(reviews)))
+    sampled_indices = set()
+    while len(sampled_indices) < max_count:
+        chosen = random.choices(indices, weights=weights, k=max_count - len(sampled_indices))
+        sampled_indices.update(chosen)
+    return [reviews[i] for i in sorted(sampled_indices)[:max_count]]
 
 
 def extract_for_app(db, app_id, min_reviews=10):
     app = get_app(db, app_id)
     reviews = get_reviews_for_app(db, app_id)
+
+    existing_points = get_pain_points_for_app(db, app_id)
+    if existing_points:
+        logger.info(f"App {app['name']}: already has {len(existing_points)} pain points, skipping")
+        return False
 
     if len(reviews) < min_reviews:
         logger.info(f"App {app['name']}: only {len(reviews)} reviews, skipping (threshold: {min_reviews})")
@@ -92,6 +102,7 @@ def extract_for_app(db, app_id, min_reviews=10):
     all_pain_points = []
     complexity = "medium"
     summary = ""
+    client = anthropic.Anthropic()
 
     for i in range(0, len(review_dicts), BATCH_SIZE):
         batch = review_dicts[i:i + BATCH_SIZE]
@@ -99,7 +110,6 @@ def extract_for_app(db, app_id, min_reviews=10):
 
         for attempt in range(MAX_RETRIES):
             try:
-                client = anthropic.Anthropic()
                 message = client.messages.create(
                     model=MODEL,
                     max_tokens=2000,

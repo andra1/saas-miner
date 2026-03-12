@@ -76,12 +76,12 @@ def extract_app_names(title, keywords):
     return names
 
 
-def run_seed_stage(db, config, vertical_name=None):
+def run_seed_stage(db, config, vertical_name=None, limit=50):
     total = 0
     for vertical in config["verticals"]:
         if vertical_name and vertical["name"] != vertical_name:
             continue
-        appstore_count = seed_from_appstore(db, vertical)
+        appstore_count = seed_from_appstore(db, vertical, limit=limit)
         reddit_count = seed_from_reddit(db, vertical)
         total += appstore_count + reddit_count
         logger.info(f"Vertical {vertical['name']}: {appstore_count} appstore + {reddit_count} reddit apps")

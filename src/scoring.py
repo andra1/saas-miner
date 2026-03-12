@@ -1,5 +1,5 @@
 import logging
-from src.db import get_app, get_reviews_for_app, get_pain_points_for_app, get_opportunity_for_app
+from src.db import get_app, get_reviews_for_app, get_pain_points_for_app, get_opportunity_for_app, update_opportunity_score, list_opportunity_app_ids
 
 logger = logging.getLogger(__name__)
 
@@ -37,18 +37,20 @@ def score_opportunity(db, app_id, weights):
     )
     score = max(0.0, min(1.0, score))
 
-    db.execute(
-        "UPDATE opportunities SET opportunity_score = ?, willingness_to_pay_signal = ?, avg_severity = ? WHERE app_id = ?",
-        (score, wtp_signal, avg_severity, app_id),
+    update_opportunity_score(
+        db,
+        app_id=app_id,
+        opportunity_score=score,
+        willingness_to_pay_signal=wtp_signal,
+        avg_severity=avg_severity,
     )
-    db.commit()
 
     return score
 
 
 def run_score_stage(db, config):
     weights = config["scoring_weights"]
-    rows = db.execute("SELECT DISTINCT app_id FROM opportunities").fetchall()
+    rows = list_opportunity_app_ids(db)
     for row in rows:
         score = score_opportunity(db, row["app_id"], weights)
         logger.info(f"App {row['app_id']}: score={score:.3f}")

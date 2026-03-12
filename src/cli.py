@@ -30,14 +30,13 @@ def seed(vertical, limit):
     config = load_config()
     with get_connection() as conn:
         init_db(conn)
-        count = run_seed_stage(conn, config, vertical_name=vertical)
+        count = run_seed_stage(conn, config, vertical_name=vertical, limit=limit)
         click.echo(f"Seeded {count} apps.")
 
 
 @cli.command()
-@click.option("--app-id", default=None, type=int, help="Specific app ID to collect")
-@click.option("--all", "collect_all", is_flag=True, help="Collect for all apps")
-def collect(app_id, collect_all):
+@click.option("--app-id", default=None, type=int, help="Specific app ID to collect (default: all)")
+def collect(app_id):
     """Stage 2: Collect negative reviews."""
     config = load_config()
     with get_connection() as conn:
@@ -47,9 +46,8 @@ def collect(app_id, collect_all):
 
 
 @cli.command()
-@click.option("--app-id", default=None, type=int, help="Specific app ID to extract")
-@click.option("--all", "extract_all", is_flag=True, help="Extract for all apps")
-def extract(app_id, extract_all):
+@click.option("--app-id", default=None, type=int, help="Specific app ID to extract (default: all)")
+def extract(app_id):
     """Stage 3: Extract pain points using Claude API."""
     config = load_config()
     with get_connection() as conn:

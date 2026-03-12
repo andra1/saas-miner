@@ -1,6 +1,6 @@
 import time
 import logging
-from datetime import datetime
+from datetime import datetime, timezone
 import praw
 from app_store_scraper import AppStore
 from src.db import insert_review, get_reviews_for_app, get_app, list_apps
@@ -37,6 +37,11 @@ def collect_appstore_reviews(db, app_id, source_id, max_reviews=200):
 
 
 def collect_reddit_reviews(db, app_id, app_name, subreddits):
+    existing = get_reviews_for_app(db, app_id)
+    if any(r["source"] == "reddit" for r in existing):
+        logger.info(f"App {app_id} already has Reddit reviews, skipping")
+        return 0
+
     count = 0
     try:
         reddit = praw.Reddit()
@@ -47,7 +52,7 @@ def collect_reddit_reviews(db, app_id, app_name, subreddits):
                     for comment in submission.comments.list():
                         if hasattr(comment, "body") and app_name.lower() in comment.body.lower():
                             author_name = getattr(comment.author, "name", "") if comment.author else ""
-                            date_str = datetime.utcfromtimestamp(comment.created_utc).strftime("%Y-%m-%d") if hasattr(comment, "created_utc") else ""
+                            date_str = datetime.fromtimestamp(comment.created_utc, tz=timezone.utc).strftime("%Y-%m-%d") if hasattr(comment, "created_utc") else ""
                             insert_review(
                                 db,
                                 app_id=app_id,

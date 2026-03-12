@@ -125,6 +125,18 @@ def get_opportunity_for_app(conn, app_id):
     return conn.execute("SELECT * FROM opportunities WHERE app_id = ?", (app_id,)).fetchone()
 
 
+def update_opportunity_score(conn, *, app_id, opportunity_score, willingness_to_pay_signal, avg_severity):
+    conn.execute(
+        "UPDATE opportunities SET opportunity_score = ?, willingness_to_pay_signal = ?, avg_severity = ? WHERE app_id = ?",
+        (opportunity_score, willingness_to_pay_signal, avg_severity, app_id),
+    )
+    conn.commit()
+
+
+def list_opportunity_app_ids(conn):
+    return conn.execute("SELECT DISTINCT app_id FROM opportunities").fetchall()
+
+
 def get_top_opportunities(conn, limit=20):
     return conn.execute(
         "SELECT o.*, a.name, a.category, a.price_model, a.url FROM opportunities o JOIN apps a ON o.app_id = a.id ORDER BY o.opportunity_score DESC LIMIT ?",
