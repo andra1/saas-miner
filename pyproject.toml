@@ -25,6 +25,9 @@ dev = [
 [project.scripts]
 saas-miner = "src.cli:cli"
 
+[tool.setuptools.packages.find]
+include = ["src*"]
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
