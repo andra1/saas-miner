@@ -7,11 +7,8 @@ name = "saas-idea-miner"
 version = "0.1.0"
 requires-python = ">=3.11"
 dependencies = [
-    "anthropic>=0.40.0",
     "click>=8.0",
     "praw>=7.0",
-    "app-store-scraper>=0.3.5",
-    "pyyaml>=6.0",
     "tabulate>=0.9",
     "python-dotenv>=1.0",
 ]
